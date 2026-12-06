@@ -26,6 +26,10 @@ class SettingsStore(context: Context) {
         )
     }
 
+    var initialSilenceSeconds: Int
+        get() = prefs.getInt(KEY_INITIAL_SILENCE_SECONDS, 5)
+        set(value) { prefs.edit { putInt(KEY_INITIAL_SILENCE_SECONDS, value) } }
+
     fun load(): AppSettings {
         val transcriptionLanguage = loadTranscriptionLanguage()
         return AppSettings(
@@ -278,6 +282,7 @@ class SettingsStore(context: Context) {
         const val KEY_TRANSCRIPTION_PROMPT = "transcription_prompt"
         const val KEY_TRAILING_SPACE = "trailing_space"
         const val KEY_HIDE_AFTER_SUCCESS = "hide_after_success"
+        const val KEY_INITIAL_SILENCE_SECONDS = "initial_silence_seconds"
         const val KEY_HIDE_AFTER_CANCEL = "hide_after_cancel"
         const val KEY_RETURN_TO_KEYBOARD_AFTER_INSERT = "return_to_keyboard_after_insert"
         const val KEY_CONFIRM_BEFORE_INSERT = "confirm_before_insert"

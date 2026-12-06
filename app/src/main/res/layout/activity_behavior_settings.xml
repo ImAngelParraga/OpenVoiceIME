@@ -52,6 +52,12 @@
                 android:id="@+id/cancelRows"
                 style="@style/Widget.OpenVoiceIME.Settings.Card"
                 android:padding="4dp" />
+            <TextView
+                style="@style/Widget.OpenVoiceIME.Settings.SectionHeader"
+                android:accessibilityHeading="true"
+                android:text="@string/status_recording" />
+
+            <include android:id="@+id/initialSilenceRow" layout="@layout/settings_row" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

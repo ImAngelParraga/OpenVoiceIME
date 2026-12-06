@@ -629,6 +629,41 @@ class ImeLifecycleTest {
     }
 
     @Test
+    fun initialSilenceDiscardsAudioAndWaitsForExplicitResume() = withIme { ime ->
+        val store = SettingsStore(ime.host)
+        val previous = store.initialSilenceSeconds
+        try {
+            store.initialSilenceSeconds = 1
+            main { ime.recorder.maxAmplitude = 0; ime.show() }; idle()
+            val discarded = checkNotNull(ime.recorder.lastFile)
+            android.os.SystemClock.sleep(1_500L)
+            main {
+                ime.rebuild()
+                assertFalse(discarded.exists())
+                assertFalse(ime.recorder.active)
+                assertFalse(ime.view.findViewById<View>(R.id.stopButton).isEnabled)
+                assertEquals(ime.host.getString(R.string.status_silent_pause),
+                    ime.view.findViewById<TextView>(R.id.statusText).text.toString())
+                assertEquals(1, ime.recorder.starts)
+                assertEquals(0, ime.provider.calls)
+                ime.recorder.maxAmplitude = 12_000
+                ime.pause()
+            }
+            android.os.SystemClock.sleep(500L)
+            main { ime.recorder.maxAmplitude = 0 }
+            android.os.SystemClock.sleep(1_200L)
+            main {
+                assertTrue(ime.recorder.active)
+                assertTrue(ime.recorder.lastFile != discarded)
+                assertEquals(2, ime.recorder.starts)
+                assertEquals(0, ime.provider.calls)
+            }
+        } finally {
+            store.initialSilenceSeconds = previous
+        }
+    }
+
+    @Test
     fun testV52PauseResumeKeepsOneFileAndOnlyTranscribesOnRequest() = withIme { ime ->
         main { ime.show() }; idle()
         val file = ime.recorder.lastFile
@@ -942,7 +977,7 @@ class ImeLifecycleTest {
         var resumes = 0
         var failPause = false
         var lastFile: File? = null
-        override val maxAmplitude = 12_000
+        override var maxAmplitude = 12_000
         var delayStart = false
         var delayedStart: ((Result<File>) -> Unit)? = null
 

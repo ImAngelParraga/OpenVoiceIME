@@ -257,4 +257,8 @@
     <string name="server_not_tested_summary">El dictado solo empieza tras una prueba correcta.</string>
     <string name="save_preset_title">Guardar preajuste</string>
     <string name="save_preset_message">Guarda esta URL, token y modelo con un nombre.</string>
+    <string name="initial_silence">Pausar tras el silencio inicial</string>
+    <string name="silence_off">Desactivado</string>
+    <string name="silence_seconds">%1$d segundos</string>
+    <string name="status_silent_pause">Sin voz detectada · Micrófono en pausa</string>
 </resources>

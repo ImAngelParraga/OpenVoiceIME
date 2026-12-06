@@ -10,6 +10,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import androidx.appcompat.app.AlertDialog
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import dev.rankis.openime.R
@@ -40,6 +41,29 @@ class BehaviorSettingsActivity : SettingsScreenActivity() {
         val settings = store.load()
         bindAfterInsertChoice(AfterInsertAction.of(settings))
         bindSwitches(settings)
+        bindInitialSilence()
+    }
+
+    private fun bindInitialSilence() {
+        val choices = listOf(0, 3, 5, 10, 15, 30)
+        val labels = choices.map { seconds ->
+            if (seconds == 0) getString(R.string.silence_off) else getString(R.string.silence_seconds, seconds)
+        }.toTypedArray()
+        val row = SettingsRow.attach(findViewById(R.id.initialSilenceRow))
+        fun render() {
+            val current = choices.indexOf(store.initialSilenceSeconds)
+            row.bind(getString(R.string.initial_silence), labels.getOrNull(current), showChevron = true) {
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.initial_silence)
+                    .setSingleChoiceItems(labels, current) { dialog, index ->
+                        store.initialSilenceSeconds = choices[index]
+                        dialog.dismiss()
+                        render()
+                    }
+                    .show()
+            }
+        }
+        render()
     }
 
     private fun bindAfterInsertChoice(current: AfterInsertAction) {

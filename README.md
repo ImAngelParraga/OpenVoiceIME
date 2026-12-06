@@ -30,6 +30,8 @@ Release builds require HTTPS. Debug builds allow HTTP for local development. Tra
 
 To stay in the voice keyboard after inserting text, choose **Keep dictating** under **Panel behavior → After inserting text**. The next recording starts automatically. Existing saved preferences are preserved on upgrade.
 
+Under **Panel behavior → Pause after initial silence**, choose 3, 5 (default), 10, 15, or 30 seconds, or turn the timeout off. If the microphone stays quiet, the keyboard deletes the recording locally and waits for **Resume**. It uses sustained microphone level to estimate speech, so background noise can keep a recording active. Once activity is detected, later pauses are yours to control.
+
 The centered keyboard keeps **Cancel**, **Pause/Resume**, **Delete**, and **Transcribe** visible, with direct settings, language, and keyboard-switch shortcuts. Cancel follows **Hide after cancel**: disable it to restart recording without closing the panel. Delete edits text independently of recording.
 
 ## Transcribe voice messages

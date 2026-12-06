@@ -257,4 +257,8 @@
     <string name="server_not_tested_summary">Dictation starts only after a successful test.</string>
     <string name="save_preset_title">Save preset</string>
     <string name="save_preset_message">Saves this URL, token and model under a name.</string>
+    <string name="initial_silence">Pause after initial silence</string>
+    <string name="silence_off">Off</string>
+    <string name="silence_seconds">%1$d seconds</string>
+    <string name="status_silent_pause">No speech detected · Mic paused</string>
 </resources>

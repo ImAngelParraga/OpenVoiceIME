@@ -32,6 +32,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.rankis.openime.audio.AudioRecorder
+import dev.rankis.openime.audio.InitialSilenceDetector
 import dev.rankis.openime.audio.RecordingDuration
 import dev.rankis.openime.audio.RecordingAudioFocus
 import dev.rankis.openime.audio.VoiceRecorder
@@ -97,6 +98,7 @@ open class RemoteSttInputMethodService : android.inputmethodservice.InputMethodS
     private lateinit var terminalDeleteGesture: TerminalGestureController
 
     private var state: ImeState = ImeState.Idle
+    private var initialSilence = InitialSilenceDetector(0)
     private val recordingDuration = RecordingDuration { SystemClock.elapsedRealtime() }
     private var audioDurationMillis = 0L
     private var uploadDeadlineMillis = 0L
@@ -136,7 +138,7 @@ open class RemoteSttInputMethodService : android.inputmethodservice.InputMethodS
         override fun run() {
             if (state == ImeState.Recording) {
                 updateRecordingFeedback()
-                handler.postDelayed(this, 120)
+                if (state == ImeState.Recording) handler.postDelayed(this, 120)
             } else if (state == ImeState.Uploading) {
                 val remainingSeconds = ((uploadDeadlineMillis - SystemClock.elapsedRealtime() + 999) / 1000).coerceAtLeast(0L)
                 timerText.text = getString(R.string.transcription_time_left_format, remainingSeconds / 60, remainingSeconds % 60)
@@ -366,7 +368,7 @@ open class RemoteSttInputMethodService : android.inputmethodservice.InputMethodS
     private fun deferCaptureFinish(): Boolean {
         if (awaitingInputRestart) return true
         if (!inputViewVisible || !isInputViewShown ||
-            (state != ImeState.Recording && state != ImeState.Paused)
+            (state != ImeState.Recording && state != ImeState.Paused && state != ImeState.SilencePaused)
         ) return false
         // System panels can synchronously finish and restart the still-visible editor.
         awaitingInputRestart = true
@@ -498,6 +500,7 @@ open class RemoteSttInputMethodService : android.inputmethodservice.InputMethodS
         pendingInsertionMessage = null
         lastErrorMessage = null
         state = ImeState.Recording
+        initialSilence = InitialSilenceDetector(settingsStore.initialSilenceSeconds)
         recordingDuration.start()
         audioDurationMillis = 0L
         recordingEditorSessionId = editorSessionId
@@ -560,6 +563,11 @@ open class RemoteSttInputMethodService : android.inputmethodservice.InputMethodS
     }
 
     private fun toggleRecordingPause() {
+        if (state == ImeState.SilencePaused) {
+            state = ImeState.Idle
+            startRecordingOrShowSetupError()
+            return
+        }
         if (state != ImeState.Recording && state != ImeState.Paused) return
         runCatching {
             if (state == ImeState.Recording) {
@@ -589,13 +597,17 @@ open class RemoteSttInputMethodService : android.inputmethodservice.InputMethodS
     private fun renderCaptureState() {
         applyDefaultStatusStyle()
         clearErrorDetails()
-        statusText.setText(if (state == ImeState.Paused) R.string.status_paused else R.string.status_recording)
-        val elapsed = recordingDuration.elapsedMillis / 1000
+        statusText.setText(when (state) {
+            ImeState.SilencePaused -> R.string.status_silent_pause
+            ImeState.Paused -> R.string.status_paused
+            else -> R.string.status_recording
+        })
+        val elapsed = if (state == ImeState.SilencePaused) 0L else recordingDuration.elapsedMillis / 1000
         timerText.text = "%02d:%02d".format(elapsed / 60, elapsed % 60)
-        if (state == ImeState.Paused) levelBar.progress = 0
+        if (state != ImeState.Recording) levelBar.progress = 0
         showLanguageControls()
         stopButton.setText(R.string.button_stop)
-        stopButton.isEnabled = true
+        stopButton.isEnabled = state != ImeState.SilencePaused
         cancelButton.setText(R.string.button_cancel)
         cancelButton.isEnabled = true
         retryButton.visibility = View.GONE
@@ -603,10 +615,11 @@ open class RemoteSttInputMethodService : android.inputmethodservice.InputMethodS
 
     private fun updatePauseControl() {
         if (!::pauseButton.isInitialized) return
-        pauseButton.isEnabled = state == ImeState.Recording || state == ImeState.Paused
-        pauseButton.setText(if (state == ImeState.Paused) R.string.button_resume else R.string.button_pause)
+        val paused = state == ImeState.Paused || state == ImeState.SilencePaused
+        pauseButton.isEnabled = state == ImeState.Recording || paused
+        pauseButton.setText(if (paused) R.string.button_resume else R.string.button_pause)
         pauseButton.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            if (state == ImeState.Paused) R.drawable.ime_resume else R.drawable.ime_pause, 0, 0, 0,
+            if (paused) R.drawable.ime_resume else R.drawable.ime_pause, 0, 0, 0,
         )
     }
 
@@ -938,7 +951,7 @@ open class RemoteSttInputMethodService : android.inputmethodservice.InputMethodS
                 showLanguageControls()
             }
             ImeState.Starting -> renderStartingRecorder()
-            ImeState.Recording, ImeState.Paused -> renderCaptureState()
+            ImeState.Recording, ImeState.Paused, ImeState.SilencePaused -> renderCaptureState()
             ImeState.Uploading -> {
                 applyDefaultStatusStyle()
                 clearErrorDetails()
@@ -1044,6 +1057,15 @@ open class RemoteSttInputMethodService : android.inputmethodservice.InputMethodS
         val elapsed = recordingDuration.elapsedMillis / 1000
         timerText.text = "%02d:%02d".format(elapsed / 60, elapsed % 60)
         val amplitude = recorder.maxAmplitude.coerceIn(0, 32767)
+        if (initialSilence.expired(amplitude, recordingDuration.elapsedMillis)) {
+            recorder.cancel()
+            recordingAudioFocus.abandon()
+            recordingDuration.pause()
+            audioFile = null
+            state = ImeState.SilencePaused
+            renderCaptureState()
+            return
+        }
         levelBar.progress = ((amplitude / 32767.0) * 100).roundToInt()
     }
 
@@ -1366,6 +1388,7 @@ open class RemoteSttInputMethodService : android.inputmethodservice.InputMethodS
         Starting,
         Recording,
         Paused,
+        SilencePaused,
         ReadyToUpload,
         Uploading,
         ReadyToInsert,
