@@ -126,6 +126,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="8dp"
+            android:layoutDirection="ltr"
             android:orientation="horizontal">
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/cancelButton"
@@ -139,14 +140,15 @@
                 app:drawableStartCompat="@drawable/ime_cancel"
                 app:drawableTint="@color/ime_danger" />
             <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/pauseButton"
+                android:id="@+id/deleteButton"
                 style="@style/Widget.OpenVoiceIME.Action"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_marginStart="4dp"
                 android:layout_weight="1"
-                android:text="@string/button_pause"
-                app:drawableStartCompat="@drawable/ime_pause"
+                android:contentDescription="@string/button_delete_description"
+                android:text="@string/button_delete"
+                app:drawableStartCompat="@drawable/ime_delete"
                 app:drawableTint="@color/ime_action_text" />
         </LinearLayout>
 
@@ -155,17 +157,17 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="8dp"
+            android:layoutDirection="ltr"
             android:orientation="horizontal">
             <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/deleteButton"
+                android:id="@+id/pauseButton"
                 style="@style/Widget.OpenVoiceIME.Action"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:contentDescription="@string/button_delete_description"
-                android:text="@string/button_delete"
-                app:drawableStartCompat="@drawable/ime_delete"
+                android:text="@string/button_pause"
+                app:drawableStartCompat="@drawable/ime_pause"
                 app:drawableTint="@color/ime_action_text" />
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/stopButton"
