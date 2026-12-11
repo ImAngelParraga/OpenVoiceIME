@@ -1,0 +1,9 @@
+<resources>
+    <integer name="ime_group_orientation">1</integer>
+    <dimen name="ime_panel_max_width">360dp</dimen>
+
+    <style name="ImeActionPair">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_weight">0</item>
+    </style>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <integer name="ime_group_orientation">0</integer>
+    <dimen name="ime_panel_max_width">800dp</dimen>
+
+    <style name="ImeActionPair">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+</resources>

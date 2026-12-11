@@ -201,7 +201,9 @@ class HardwareDictationTest {
                     val panel = service.window!!.window!!.decorView.findViewById<android.view.View>(R.id.imePanel)
                     assertFalse(service.isFullscreenMode)
                     assertTrue(panel.isShown)
-                    assertEquals(Math.round(260 * service.resources.displayMetrics.density), panel.height)
+                    val heightDp = panel.height / service.resources.displayMetrics.density
+                    val wide = service.resources.configuration.screenWidthDp >= 560
+                    assertTrue(kotlin.math.abs(heightDp - (if (wide) 112 else 212)) <= 2)
                     assertEquals(round + 1, service.testRecorder.starts)
                 }
                 assertEquals("1", getSetting("show_ime_with_hard_keyboard"))

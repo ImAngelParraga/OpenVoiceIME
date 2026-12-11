@@ -23,9 +23,14 @@ import kotlin.math.roundToInt
 class EditorCompatibilityTest {
     @Test
     fun testV51CenteredButtonsHaveEqualSizesAndDirectToolbarTargets() = withEditor { activity ->
-        for (widthDp in listOf(320, 360, 420)) {
+        for (widthDp in listOf(320, 360, 420, 560, 840)) {
             for (scale in listOf(1f, 1.3f)) {
-                val config = Configuration(activity.resources.configuration).apply { fontScale = scale }
+                val landscape = widthDp >= 560
+                val config = Configuration(activity.resources.configuration).apply {
+                    fontScale = scale
+                    screenWidthDp = widthDp
+                    orientation = if (landscape) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT
+                }
                 val context = ContextThemeWrapper(activity.createConfigurationContext(config), R.style.Theme_OpenVoiceIME)
                 val root = LayoutInflater.from(context).inflate(R.layout.ime_voice_input, null)
                 val density = context.resources.displayMetrics.density
@@ -35,14 +40,24 @@ class EditorCompatibilityTest {
                 root.layout(0, 0, width, root.measuredHeight)
                 val actions = listOf(R.id.cancelButton, R.id.pauseButton, R.id.deleteButton, R.id.stopButton)
                     .map { root.findViewById<View>(it) }
-                assertEquals((52 * density).roundToInt(), actions.first().height)
+                assertEquals((48 * density).roundToInt(), actions.first().height)
                 actions.forEach { action ->
                     assertEquals(actions.first().height, action.height)
                     assertTrue(kotlin.math.abs(actions.first().width - action.width) <= 1)
                     assertEquals(View.VISIBLE, action.visibility)
                 }
                 val panel = root.findViewById<View>(R.id.imePanel)
-                assertTrue(panel.width <= 360 * density)
+                val maxWidthDp = if (landscape) 800 else 360
+                assertTrue(kotlin.math.abs(widthDp.coerceAtMost(maxWidthDp) * density - panel.width) <= 1)
+                val heightDp = if (landscape) 112 else 212
+                assertTrue(kotlin.math.abs(heightDp * density - panel.height) <= 4)
+                val actionTops = actions.map { action ->
+                    val rect = android.graphics.Rect()
+                    action.getDrawingRect(rect)
+                    (root as android.view.ViewGroup).offsetDescendantRectToMyCoords(action, rect)
+                    rect.top
+                }
+                assertEquals(if (landscape) 1 else 2, actionTops.distinct().size)
                 assertTrue(kotlin.math.abs(panel.left + panel.width / 2 - root.width / 2) <= 1)
                 for (id in listOf(R.id.settingsButton, R.id.languageButton, R.id.keyboardButton)) {
                     val action = root.findViewById<View>(id)
@@ -61,7 +76,7 @@ class EditorCompatibilityTest {
         root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         root.layout(0, 0, width, root.measuredHeight)
-        assertEquals((260 * density).roundToInt(), root.height)
+        assertTrue(root.height <= 214 * density)
         val status = root.findViewById<View>(R.id.statusText)
         val timer = root.findViewById<View>(R.id.timerText)
         fun bounds(view: View) = android.graphics.Rect().also {

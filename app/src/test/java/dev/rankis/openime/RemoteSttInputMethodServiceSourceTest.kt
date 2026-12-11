@@ -66,14 +66,13 @@ class RemoteSttInputMethodServiceSourceTest {
         val panel = root.getElementsByTagName("dev.rankis.openime.CenteredImePanel").item(0) as org.w3c.dom.Element
         assertTrue(root.tagName == "FrameLayout")
         assertTrue(panel.parentNode === root)
-        assertTrue(panel.getAttributeNS(namespace, "layout_height") == "260dp")
+        assertTrue(panel.getAttributeNS(namespace, "layout_height") == "wrap_content")
         val views = root.getElementsByTagName("ScrollView")
         val scroll = views.item(0) as org.w3c.dom.Element
-        assertTrue(scroll.getAttributeNS(namespace, "layout_height") == "0dp")
-        assertTrue(scroll.getAttributeNS(namespace, "layout_weight") == "1")
+        assertTrue(scroll.getAttributeNS(namespace, "layout_height") == "48dp")
         val details = scroll.getElementsByTagName("EditText").item(0) as org.w3c.dom.Element
         assertTrue(details.getAttributeNS(namespace, "id") == "@+id/errorDetailsInput")
-        assertTrue(scroll.getElementsByTagName("Button").length == 0)
+        assertTrue(scroll.getElementsByTagName("androidx.appcompat.widget.AppCompatButton").length == 0)
     }
 
     @Test
